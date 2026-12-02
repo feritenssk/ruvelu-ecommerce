@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Ruvelu.Core.Interfaces;
 using Ruvelu.Data;
 using Ruvelu.Data.Repositories;
+using Ruvelu.Data.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,7 @@ builder.Services.AddDbContext<RuveluDbContext>(options =>
 
  builder.Services.AddScoped<IProductRepository, ProductRepository>();
  builder.Services.AddScoped<IUserRepository, UserRepository>();
+ builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 
  var app = builder.Build();
 
