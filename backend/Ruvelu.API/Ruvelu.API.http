@@ -27,3 +27,31 @@ Content-Type: application/json
 }
 ###
 DELETE {{Ruvelu.API_HostAddress}}/api/products/2
+
+###
+# Overposting denemesi: isActive, createdAt ve id yok sayılmalı
+POST {{Ruvelu.API_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "id": 999,
+  "name": "Gümüş Zincir Kolye",
+  "description": "925 ayar gümüş, 45 cm zincir",
+  "price": 750,
+  "stock": 10,
+  "imageUrl": "https://example.com/gumus.jpg",
+  "isActive": false,
+  "createdAt": "2001-01-01T00:00:00Z"
+}
+
+###
+# Doğrulama denemesi: 400 dönmeli
+POST {{Ruvelu.API_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Kolye",
+  "price": 10,
+  "stock": -1,
+  "imageUrl": "asdf"
+}

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Ruvelu.Core.Entities;
+using Ruvelu.API.Dtos;
+using Ruvelu.API.Mappings;
 using Ruvelu.Core.Interfaces;
 
 namespace Ruvelu.API.Controllers
@@ -7,26 +8,20 @@ namespace Ruvelu.API.Controllers
     [ApiController]
     [Route("api/[controller]")]
     public class ProductsController : ControllerBase
-{
-    private readonly IProductRepository _productRepository;
-    
-    public ProductsController(IProductRepository productRepository)
     {
-        _productRepository = productRepository;
-    }
+        private readonly IProductRepository _productRepository;
 
-    [HttpGet]
-    public async Task<IActionResult>GetAll()
-    {
-        var products = await _productRepository.GetAllAsync();
-        return Ok(products);
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> Create (Product product)
+        public ProductsController(IProductRepository productRepository)
         {
-            await _productRepository.AddAsync(product);
-            return CreatedAtAction(nameof(GetById), new {id = product.Id},product);
+            _productRepository = productRepository;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var products = await _productRepository.GetAllAsync();
+            var response = products.Select(p => p.ToResponseDto());
+            return Ok(response);
         }
 
         [HttpGet("{id}")]
@@ -37,41 +32,41 @@ namespace Ruvelu.API.Controllers
             {
                 return NotFound(new { message = "Ürün Bulunamadı." });
             }
-            return Ok(product);
+            return Ok(product.ToResponseDto());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(CreateProductDto dto)
+        {
+            var product = dto.ToEntity();
+            await _productRepository.AddAsync(product);
+            return CreatedAtAction(nameof(GetById), new { id = product.Id }, product.ToResponseDto());
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult>  Update(int id, Product product) 
+        public async Task<IActionResult> Update(int id, UpdateProductDto dto)
         {
             var existingProduct = await _productRepository.GetByIdAsync(id);
-            if(existingProduct==null)
+            if (existingProduct == null)
             {
-                return NotFound(new {message="Ürün Bulunamadı."});
+                return NotFound(new { message = "Ürün Bulunamadı." });
             }
-        existingProduct.Name = product.Name;
-        existingProduct.Description = product.Description;
-        existingProduct.Price = product.Price;
-        existingProduct.Stock = product.Stock;
-        existingProduct.ImageUrl = product.ImageUrl;
-        
-        await _productRepository.UpdateAsync(existingProduct);
 
-        return NoContent();
-            
+            dto.ApplyTo(existingProduct);
+            await _productRepository.UpdateAsync(existingProduct);
+            return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
             var product = await _productRepository.GetByIdAsync(id);
-            if(product==null)
+            if (product == null)
             {
-                return NotFound(new{message="Ürün Bulunamadı."});
+                return NotFound(new { message = "Ürün Bulunamadı." });
             }
             await _productRepository.DeleteAsync(id);
             return NoContent();
         }
+    }
 }
-
-}
-
