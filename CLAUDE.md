@@ -80,7 +80,7 @@ Bağımlılıklar **içe doğru** akar. Dış katman iç katmanı bilir, iç kat
 |---|---|---|---|
 | **Ruvelu.Core** | "Ne yapılır?" Sözleşmeler | `Entities/` (Product, User), `Interfaces/` (IProductRepository, IUserRepository, IPasswordHasher) | Hiçbir pakete bağımlı değil |
 | **Ruvelu.Data** | "Nasıl yapılır?" Altyapı | `RuveluDbContext`, `Repositories/`, `Migrations/`, `Security/PasswordHasher` (BCrypt) | Core + EF Core, Npgsql, BCrypt |
-| **Ruvelu.API** | HTTP'yi karşılamak, DI'ı bağlamak | `Controllers/`, `Program.cs`, `appsettings*.json` | Core + Data |
+| **Ruvelu.API** | HTTP'yi karşılamak, DI'ı bağlamak | `Controllers/`, `Dtos/`, `Mappings/`, `Program.cs`, `appsettings*.json` | Core + Data |
 
 **Altın kural:** Üçüncü parti paketler Core'a girmez. BCrypt bilerek Core'dan Data'ya taşındı (18 Ekim 2026). Çünkü Core, altyapıdan bağımsız kalmalı; yarın hash algoritması ya da veritabanı değişirse sadece Data etkilenmeli.
 
@@ -122,8 +122,11 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Da
 ### 3.7 API sözleşmesi
 
 - Route: `api/[controller]` (örn. `api/products`). Kaynak adı çoğul, fiil yok.
-- HTTP fiilleri ve durum kodları: `GET` 200, `POST` 201 (`CreatedAtAction`), `PUT`/`DELETE` 204, kayıt yok 404. İleride: doğrulama hatası 400, giriş yapılmamış 401, yetki yok 403.
-- Hata gövdesi: `{ "message": "..." }`. Kullanıcıya dönük mesajlar Türkçe (örn. `"Ürün Bulunamadı."`). İleride `ProblemDetails` standardına geçilebilir (karar Ferit'in).
+- HTTP fiilleri ve durum kodları: `GET` 200, `POST` 201 (`CreatedAtAction`), `PUT`/`DELETE` 204, kayıt yok 404, doğrulama hatası 400. İleride: giriş yapılmamış 401, yetki yok 403.
+- **DTO zorunlu:** Controller entity almaz ve entity döndürmez. Girdi `Create...Dto`/`Update...Dto` ile alınır, çıktı `...ResponseDto` ile verilir (`Ruvelu.API/Dtos/`). DTO bir izin listesidir: istemcinin görmemesi ya da değiştirmemesi gereken alan DTO'ya hiç yazılmaz. Her `return` bir çıkış noktasıdır; `CreatedAtAction`'ın gövde parametresi dahil hiçbirinde entity dönmez.
+- **Eşleme:** Elle, tek yerde, extension method ile (`Ruvelu.API/Mappings/`): `ToResponseDto()`, `ToEntity()`, `ApplyTo(entity)`. Güncellemede yeni entity oluşturulmaz, `ApplyTo` mevcut entity'nin üzerine yalnızca izin verilen alanları yazar. AutoMapper gibi kütüphane kullanılmaz.
+- **Doğrulama:** DTO'da DataAnnotations attribute'larıyla (`[Required]`, `[StringLength]`, `[Range]`, `[Url]`), Türkçe `ErrorMessage` ile. `[ApiController]` doğrulamayı otomatik çalıştırır ve geçersiz istekte metoda girmeden 400 döner; controller'da `ModelState` kontrolü yazılmaz.
+- **Hata gövdesi: ProblemDetails (RFC 9457).** 400 otomatik üretilir (`errors` alan bazında). Diğer hatalar `Problem(detail: "...", statusCode: StatusCodes.Status404NotFound)` ile döner. Kullanıcıya dönük Türkçe mesaj `detail` alanındadır (örn. `"Ürün bulunamadı."`). `{ "message": "..." }` biçimi artık kullanılmaz.
 
 ### 3.8 Kimlik doğrulama akışı (hedef tasarım)
 
@@ -141,8 +144,8 @@ Giriş:  istek → kullanıcıyı bul → IPasswordHasher.VerifyPassword → JWT
 
 - `Nullable` açık; entity'lerde string alanlar `= string.Empty` ile başlar.
 - Private alanlar `_camelCase`; arayüzler `I` ile başlar; async metotlar `Async` ile biter.
-- Namespace biçimi şu an karışık (block ve file-scoped). Yeni dosyalarda tek biçim seçilecek (karar Ferit'in).
-- Yeni özellik genelde şu sırayla eklenir ve her adım ayrı commit olur: entity (Core) → interface (Core) → `DbSet` → repository (Data) → `Program.cs` DI kaydı → migration → controller.
+- Namespace biçimi: **block-scoped** (`namespace X { ... }`). Mevcut dosyalarla tutarlılık için seçildi (Ferit'in kararı, Aralık 2026).
+- Yeni özellik genelde şu sırayla eklenir ve her adım ayrı commit olur: entity (Core) → interface (Core) → `DbSet` → repository (Data) → `Program.cs` DI kaydı → migration → DTO'lar (API) → eşleme (API) → controller.
 
 ---
 
