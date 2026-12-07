@@ -30,7 +30,7 @@ namespace Ruvelu.API.Controllers
             var product = await _productRepository.GetByIdAsync(id);
             if (product == null)
             {
-                return NotFound(new { message = "Ürün Bulunamadı." });
+                return Problem(detail: "Ürün bulunamadı.", statusCode: StatusCodes.Status404NotFound);
             }
             return Ok(product.ToResponseDto());
         }
@@ -49,7 +49,7 @@ namespace Ruvelu.API.Controllers
             var existingProduct = await _productRepository.GetByIdAsync(id);
             if (existingProduct == null)
             {
-                return NotFound(new { message = "Ürün Bulunamadı." });
+                return Problem(detail: "Ürün bulunamadı.", statusCode: StatusCodes.Status404NotFound);
             }
 
             dto.ApplyTo(existingProduct);
@@ -63,7 +63,7 @@ namespace Ruvelu.API.Controllers
             var product = await _productRepository.GetByIdAsync(id);
             if (product == null)
             {
-                return NotFound(new { message = "Ürün Bulunamadı." });
+                return Problem(detail: "Ürün bulunamadı.", statusCode: StatusCodes.Status404NotFound);
             }
             await _productRepository.DeleteAsync(id);
             return NoContent();
