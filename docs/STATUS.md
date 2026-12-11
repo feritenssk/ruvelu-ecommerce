@@ -2,7 +2,7 @@
 
 Claude her oturumun başında bu dosyayı okur. Bir iş bitince Claude buraya ne yazılacağını önerir, Ferit onaylar.
 
-Kaynak: GitHub, son commit `70cac6f` (7 Aralık 2026). Yerelde push edilmemiş iş olabilir; Ferit düzeltir.
+Kaynak: GitHub, son commit `4f6d8c3` (11 Aralık 2026). Yerelde push edilmemiş iş olabilir; Ferit düzeltir.
 
 **Bitenler**
 - Üç katmanlı çözüm, proje referansları, PostgreSQL + EF Core, `InitialCreate` migration (yalnızca Products).
@@ -19,6 +19,7 @@ Kaynak: GitHub, son commit `70cac6f` (7 Aralık 2026). Yerelde push edilmemiş i
 - **Overposting kapatıldı:** `ProductsController` DTO alıyor ve DTO döndürüyor. `.http` ile test edildi: `id`, `isActive`, `createdAt` gönderilse de yok sayılıyor; geçersiz istek 400 alıyor.
 - `404` cevapları ProblemDetails biçimine geçti (`Problem(detail: ..., statusCode: ...)`).
 - `ProductsController.cs` girintisi düzeltildi.
+- **NU1903 kapatıldı:** `Microsoft.AspNetCore.OpenApi` üzerinden geçişli gelen `Microsoft.OpenApi` 2.0.0'da CVE-2026-49451 vardı (döngüsel `$ref` ile stack taşması, DoS). `Ruvelu.API.csproj`'a doğrudan referans eklenip 2.7.5'e sabitlendi. `dotnet list package --vulnerable --include-transitive` temiz.
 
 **Bitmeyenler / bilinen teknik borç**
 - Merkezi hata yönetimi yok: beklenmeyen hatalar (500) için `AddProblemDetails` + `UseExceptionHandler` kurulmadı. 400 cevabındaki `title` İngilizce ("One or more validation errors occurred.").
@@ -31,7 +32,6 @@ Kaynak: GitHub, son commit `70cac6f` (7 Aralık 2026). Yerelde push edilmemiş i
 - Admin paneli için kesin stoğu gösteren ayrı bir response DTO gerekecek (müşteri DTO'sunda `Stock` yok).
 - Test projesi yok.
 - `README.md` iki satır; kurulum (user-secrets) anlatılmıyor.
-- `Ruvelu.API.csproj` derlemede `Microsoft.OpenApi` kaynaklı NU1903 güvenlik uyarısı veriyor (paket güncellemesi gerekecek).
 - `Program.cs` girintisi bozuk; biçimlendirilmeli.
 
 **Alınmış kararlar**
@@ -47,6 +47,8 @@ Kaynak: GitHub, son commit `70cac6f` (7 Aralık 2026). Yerelde push edilmemiş i
 - Eşleme elle, extension method ile, tek yerde; AutoMapper/Mapster yok.
 - Yeni dosyalarda block-scoped namespace.
 - Hata gövdesi ProblemDetails (RFC 9457); Türkçe mesaj `detail` alanında.
+- Güvenlik açığı olan geçişli paket, doğrudan `PackageReference` ile yamalı sürüme sabitlenir. Aynı major sürümde kalınır (`Microsoft.OpenApi` için 2.x; 3.x'e geçilmez, ASP.NET Core 10 2.x'e göre yazıldı). `Microsoft.AspNetCore.OpenApi` kendisi yamalı sürümü getirmeye başlarsa doğrudan referans kaldırılabilir.
 
 **Sıradaki iş**
-- Aşama 1 devam ediyor. Seçenekler: **kayıt/giriş ve JWT** (User DTO'ları aynı kalıpla yazılacak; `PasswordHash` asla response'a girmemeli, `Role` asla request DTO'sunda olmamalı) ya da **merkezi hata yönetimi** (500'ler için ProblemDetails). Karar Ferit'in. Claude kayıt/giriş'i öneriyor: en büyük açık hâlâ korumasız endpoint'ler.
+- Aşama 1 devam ediyor. **Karar (11 Aralık 2026): önce kayıt/giriş ve JWT.** User DTO'ları Product kalıbıyla yazılacak; `PasswordHash` asla response'a girmemeli, `Role` asla request DTO'sunda olmamalı. İlk adım: `RegisterDto` tasarımı.
+- Ardından **merkezi hata yönetimi** (500'ler için ProblemDetails). Auth'tan sonra yapılırsa 401/403 cevapları da aynı seferde ProblemDetails'e bağlanır.
