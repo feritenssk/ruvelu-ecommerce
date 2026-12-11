@@ -40,7 +40,7 @@ Kaynak: GitHub, son commit `4f6d8c3` (11 Aralık 2026). Yerelde push edilmemiş 
 - Önce monolit, mikroservise sonra geçilir.
 - `PasswordHasher` singleton olarak kaydedildi: durumsuz ve bağımlılığı yok. Scoped bir bağımlılık eklenirse kayıt da değişmeli (captive dependency).
 - İndeksler entity'de `[Index]` attribute'u ile değil, Data'da Fluent API ile tanımlanır; böylece Core paketsiz kalır.
-- DTO'lar `Ruvelu.API/Dtos/` içinde, alt klasörsüz (dosya sayısı 15–20'yi geçerse yeniden düşünülür). DTO HTTP sözleşmesidir, iş kuralı değil; bu yüzden Core'a girmez.
+- DTO'lar `Ruvelu.API/Dtos/` içinde, alana göre alt klasörlerde (`Products/`, `Auth/`); namespace klasörü takip eder (`Ruvelu.API.Dtos.Products`). Önceki "alt klasörsüz" kararı auth DTO'ları gelmeden değiştirildi (11 Aralık 2026). `Mappings/` alan başına tek dosya olduğu için düz kalır. DTO HTTP sözleşmesidir, iş kuralı değil; bu yüzden Core'a girmez.
 - Create ve Update için ayrı DTO (ileride kısmi güncelleme ve stok kuralları ayrışacak). Girdi ve çıktı ayrı DTO'larla; DTO bir izin listesidir.
 - Müşteriye kesin stok sayısı gösterilmez. `InStock` (var/yok) ihtiyaç doğunca eklenir; alan eklemek istemciyi bozmayan bir değişikliktir.
 - Ürün doğrulama kuralları: `Name` zorunlu 10–100, `Description` zorunlu 10–2000, `Price` 50–1.000.000 TL, `Stock` 0–10.000, `ImageUrl` zorunlu, geçerli URL, en fazla 500.
