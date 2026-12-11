@@ -1,4 +1,4 @@
-using Ruvelu.API.Dtos;
+using Ruvelu.API.Dtos.Products;
 using Ruvelu.Core.Entities;
 
 namespace Ruvelu.API.Mappings

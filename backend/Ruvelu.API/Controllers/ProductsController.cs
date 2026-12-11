@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Ruvelu.API.Dtos;
+using Ruvelu.API.Dtos.Products;
 using Ruvelu.API.Mappings;
 using Ruvelu.Core.Interfaces;
 

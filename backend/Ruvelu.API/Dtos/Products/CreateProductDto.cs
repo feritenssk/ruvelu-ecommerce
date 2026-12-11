@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Ruvelu.API.Dtos
+namespace Ruvelu.API.Dtos.Products
 {
-    public class UpdateProductDto
+    public class CreateProductDto
     {
         [Required(ErrorMessage = "Ürün adı zorunludur.")]
         [StringLength(100, MinimumLength = 10, ErrorMessage = "Ürün adı 10 ile 100 karakter arasında olmalıdır.")]

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Ruvelu.API.Dtos
+namespace Ruvelu.API.Dtos.Auth
 {
     public class RegisterDto
     {

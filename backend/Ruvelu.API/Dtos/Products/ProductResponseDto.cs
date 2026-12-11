@@ -1,4 +1,4 @@
-namespace Ruvelu.API.Dtos
+namespace Ruvelu.API.Dtos.Products
 {
     public class ProductResponseDto
     {
