@@ -6,6 +6,7 @@ namespace Ruvelu.API.Dtos.Auth
     {
         [Required(ErrorMessage = "Kullanıcı adı zorunludur.")]
         [StringLength(30, MinimumLength = 3, ErrorMessage = "Kullanıcı adı 3 ile 30 karakter arasında olmalıdır.")]
+        [RegularExpression("^[a-zA-Z0-9._]+$", ErrorMessage = "Kullanıcı adı yalnızca İngilizce harf, rakam, nokta (.) ve alt çizgi (_) içerebilir.")]
         public string Username { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "E-posta zorunludur.")]
