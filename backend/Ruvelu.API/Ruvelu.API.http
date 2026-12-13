@@ -1,9 +1,9 @@
-@Ruvelu.API_HostAddress = http://localhost:5297
+@baseUrl =http://localhost:5297
 
-GET {{Ruvelu.API_HostAddress}}/api/products
+GET {{baseUrl}}/api/products
 Accept: application/json
 ###
-POST {{Ruvelu.API_HostAddress}}/api/products
+POST {{baseUrl}}/api/products
 Content-Type: application/json
 
 {
@@ -15,7 +15,7 @@ Content-Type: application/json
 }
 
 ###
-PUT {{Ruvelu.API_HostAddress}}/api/products/1
+PUT {{baseUrl}}/api/products/1
 Content-Type: application/json
 
 {
@@ -26,11 +26,11 @@ Content-Type: application/json
   "imageUrl": "https://example.com/kolye-v2.jpg"
 }
 ###
-DELETE {{Ruvelu.API_HostAddress}}/api/products/2
+DELETE {{baseUrl}}/api/products/2
 
 ###
 # Overposting denemesi: isActive, createdAt ve id yok sayılmalı
-POST {{Ruvelu.API_HostAddress}}/api/products
+POST {{baseUrl}}/api/products
 Content-Type: application/json
 
 {
@@ -46,7 +46,7 @@ Content-Type: application/json
 
 ###
 # Doğrulama denemesi: 400 dönmeli
-POST {{Ruvelu.API_HostAddress}}/api/products
+POST {{baseUrl}}/api/products
 Content-Type: application/json
 
 {
@@ -54,4 +54,49 @@ Content-Type: application/json
   "price": 10,
   "stock": -1,
   "imageUrl": "asdf"
+}
+
+###
+# Kayıt: 201 ve { id, username, email } dönmeli. Role ve passwordHash cevapta olmamalı.
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "Ferit.Test",
+  "email": "  Ferit.Test@Example.com ",
+  "password": "GucluSifre123"
+}
+
+###
+# Aynı e-posta farklı harflerle: 409 dönmeli (normalizasyon çalışıyor mu?)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "baskabiri",
+  "email": "FERIT.TEST@EXAMPLE.COM",
+  "password": "GucluSifre123"
+}
+
+###
+# Yetki yükseltme denemesi: role yok sayılmalı, kullanıcı Customer olarak kaydedilmeli
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "saldirgan",
+  "email": "saldirgan@example.com",
+  "password": "GucluSifre123",
+  "role": "Admin"
+}
+
+###
+# Doğrulama denemesi: 400 dönmeli (kısa şifre, geçersiz e-posta, boşluklu/Türkçe karakterli kullanıcı adı)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "  şü",
+  "email": "eposta-degil",
+  "password": "123"
 }
