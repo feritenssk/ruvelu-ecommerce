@@ -31,6 +31,7 @@ Kaynak: GitHub, son commit `4f6d8c3` (11 Aralık 2026). Yerelde push edilmemiş 
 - `[Range(50, 1_000_000)]` `decimal` için `double` karşılaştırması yapıyor; sınır değerlerinde çok küçük yuvarlama riski var. Gerekirse `Range(typeof(decimal), ...)` biçimine geçilir.
 - Admin paneli için kesin stoğu gösteren ayrı bir response DTO gerekecek (müşteri DTO'sunda `Stock` yok).
 - Test projesi yok.
+- Kayıtta yarış durumu: eşzamanlı aynı e-posta/kullanıcı adı benzersiz indekse takılır ama 500 döner; merkezi hata yönetiminde `23505` → 409 yapılacak. Kayıtta rate limiting yok. (Ayrıntı: `docs/LEARNING-DEBT.md`.)
 - `README.md` iki satır; kurulum (user-secrets) anlatılmıyor.
 - `Program.cs` girintisi bozuk; biçimlendirilmeli.
 
@@ -50,5 +51,7 @@ Kaynak: GitHub, son commit `4f6d8c3` (11 Aralık 2026). Yerelde push edilmemiş 
 - Güvenlik açığı olan geçişli paket, doğrudan `PackageReference` ile yamalı sürüme sabitlenir. Aynı major sürümde kalınır (`Microsoft.OpenApi` için 2.x; 3.x'e geçilmez, ASP.NET Core 10 2.x'e göre yazıldı). `Microsoft.AspNetCore.OpenApi` kendisi yamalı sürümü getirmeye başlarsa doğrudan referans kaldırılabilir.
 
 **Sıradaki iş**
-- Aşama 1 devam ediyor. **Karar (11 Aralık 2026): önce kayıt/giriş ve JWT.** User DTO'ları Product kalıbıyla yazılacak; `PasswordHash` asla response'a girmemeli, `Role` asla request DTO'sunda olmamalı. İlk adım: `RegisterDto` tasarımı.
+- Aşama 1 devam ediyor. **Karar (11 Aralık 2026): önce kayıt/giriş ve JWT.**
+- **Kayıt bitti (13 Aralık 2026):** `POST api/auth/register` çalışıyor ve elle test edildi (201, 409 e-posta, 409 kullanıcı adı, `role: Admin` yok sayıldı, 400 doğrulama). Bu adımı Claude yazdı; kararlar ve açıklamalar `docs/LEARNING-DEBT.md`'de, Ferit'e anlatılmayı bekliyor.
+- Sıradaki: **giriş (login) ve JWT.** JWT projede yeni kavram.
 - Ardından **merkezi hata yönetimi** (500'ler için ProblemDetails). Auth'tan sonra yapılırsa 401/403 cevapları da aynı seferde ProblemDetails'e bağlanır.
