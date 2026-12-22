@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Ruvelu.API.Dtos.Auth;
 using Ruvelu.API.Mappings;
 using Ruvelu.Core.Interfaces;
+using Ruvelu.Core.Entities;
 
 namespace Ruvelu.API.Controllers
 {
@@ -39,6 +40,36 @@ namespace Ruvelu.API.Controllers
             await _userRepository.AddAsync(user);
 
             return StatusCode(StatusCodes.Status201Created, user.ToResponseDto());
+        }
+
+        private const string InvalidCredentialsMessage = "Kullanıcı adı/e-posta veya şifre hatalı.";
+
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(LoginDto dto)
+        {
+            User? user;
+
+            if (dto.UsernameOrEmail.Contains('@'))
+            {
+                user = await _userRepository.GetByEmailAsync(UserMappings.NormalizeEmail(dto.UsernameOrEmail));
+            }
+            else
+            {
+                user = await _userRepository.GetByUsernameAsync(UserMappings.NormalizeUsername(dto.UsernameOrEmail));
+            }
+
+            if (user == null)
+            {
+                _passwordHasher.VerifyAgainstDummyHash(dto.Password);
+                return Problem(detail: InvalidCredentialsMessage, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            if (!_passwordHasher.VerifyPassword(dto.Password, user.PasswordHash))
+            {
+                return Problem(detail: InvalidCredentialsMessage, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            return Ok(user.ToResponseDto());
         }
     }
 }
