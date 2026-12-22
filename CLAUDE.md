@@ -145,7 +145,7 @@ Giriş:  istek → kullanıcıyı bul → IPasswordHasher.VerifyPassword → JWT
 - `Nullable` açık; entity'lerde string alanlar `= string.Empty` ile başlar.
 - Private alanlar `_camelCase`; arayüzler `I` ile başlar; async metotlar `Async` ile biter.
 - Namespace biçimi: **block-scoped** (`namespace X { ... }`). Mevcut dosyalarla tutarlılık için seçildi (Ferit'in kararı, Aralık 2026).
-- Yeni özellik genelde şu sırayla eklenir ve her adım ayrı commit olur: entity (Core) → interface (Core) → `DbSet` → repository (Data) → `Program.cs` DI kaydı → migration → DTO'lar (API) → eşleme (API) → controller.
+- Yeni özellik genelde şu sırayla eklenir ve her adım ayrı commit olur: entity (Core) → interface (Core) → `DbSet` → repository (Data) → `Program.cs` DI kaydı → migration → DTO'lar (API) → eşleme (API) → controller. **Her commit derlenebilir olmalıdır:** var olan bir arayüze metot eklenirken arayüz ve uygulaması aynı commit'e girer.
 
 ---
 
