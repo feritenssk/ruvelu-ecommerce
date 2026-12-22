@@ -2,31 +2,20 @@
 
 Claude her oturumun başında bu dosyayı okur. Bir iş bitince Claude buraya ne yazılacağını önerir, Ferit onaylar.
 
-Kaynak: GitHub, son commit `4f6d8c3` (11 Aralık 2026). Yerelde push edilmemiş iş olabilir; Ferit düzeltir.
+Ayrıntılı geçmiş `git log`'dadır; burada yalnızca özet tutulur.
 
 **Bitenler**
-- Üç katmanlı çözüm, proje referansları, PostgreSQL + EF Core, `InitialCreate` migration (yalnızca Products).
-- Ürün CRUD'u: `GET` (liste, tekil), `POST`, `PUT`, `DELETE` (soft delete). `.http` dosyasıyla elle test edildi.
-- `User` entity'si, `IUserRepository`/`UserRepository`, `Users` DbSet'i.
-- `IPasswordHasher` + `PasswordHasher` (BCrypt, Data katmanında).
-- Bağlantı dizesi user-secrets'a taşındı; BCrypt paketi Core'dan Data'ya alındı.
-- `User.id` → `Id` düzeltildi.
-- `IPasswordHasher` DI'a **singleton** olarak kaydedildi.
-- `Username` ve `Email` için benzersiz indeks eklendi (Fluent API, `RuveluDbContext.OnModelCreating`).
-- `AddUsers` migration'ı oluşturuldu ve veritabanına uygulandı.
-- **Product DTO'ları:** `CreateProductDto`, `UpdateProductDto` (DataAnnotations doğrulaması, Türkçe mesajlar), `ProductResponseDto` (`Id`, `Name`, `Description`, `Price`, `ImageUrl`, `CreatedAt`).
-- **Eşleme:** `ProductMappings` extension metotları (`ToResponseDto`, `ToEntity`, `ApplyTo`).
-- **Overposting kapatıldı:** `ProductsController` DTO alıyor ve DTO döndürüyor. `.http` ile test edildi: `id`, `isActive`, `createdAt` gönderilse de yok sayılıyor; geçersiz istek 400 alıyor.
-- `404` cevapları ProblemDetails biçimine geçti (`Problem(detail: ..., statusCode: ...)`).
-- `ProductsController.cs` girintisi düzeltildi.
-- **NU1903 kapatıldı:** `Microsoft.AspNetCore.OpenApi` üzerinden geçişli gelen `Microsoft.OpenApi` 2.0.0'da CVE-2026-49451 vardı (döngüsel `$ref` ile stack taşması, DoS). `Ruvelu.API.csproj`'a doğrudan referans eklenip 2.7.5'e sabitlendi. `dotnet list package --vulnerable --include-transitive` temiz.
+- Katmanlı çözüm (Core / Data / API), PostgreSQL + EF Core. Migration'lar: `InitialCreate` (Products), `AddUsers`.
+- Ürün CRUD'u (soft delete): DTO'lar + doğrulama, elle eşleme, 404'ler ProblemDetails. Overposting kapalı, `.http` ile test edildi.
+- `User` + `IUserRepository`, BCrypt `PasswordHasher` (singleton), `Username`/`Email` benzersiz indeks, `POST api/auth/register` (e-posta ve kullanıcı adı normalize ediliyor).
+- Bağlantı dizesi user-secrets'ta. NU1903 kapatıldı (`Microsoft.OpenApi` 2.7.5'e sabitlendi, CVE-2026-49451).
 
 **Bitmeyenler / bilinen teknik borç**
 - Merkezi hata yönetimi yok: beklenmeyen hatalar (500) için `AddProblemDetails` + `UseExceptionHandler` kurulmadı. 400 cevabındaki `title` İngilizce ("One or more validation errors occurred.").
 - Sayfalama, loglama, CORS yok.
 - Authentication/JWT yok; `Program.cs`'te `UseAuthentication` yok; hiçbir endpoint korumalı değil.
 - `Users` tablosundaki metin kolonları `text`, uzunluk sınırı yok. User DTO doğrulamasında ele alınacak; gerekirse `HasMaxLength` ile veritabanına da sınır konacak. (Products için de aynı durum geçerli: sınır şu an yalnızca DTO'da.)
-- PostgreSQL'de benzersiz indeks büyük/küçük harfe duyarlı (`Ali@x.com` ≠ `ali@x.com`). Kayıtta e-posta küçük harfe çevrilmeli.
+- E-posta: `[EmailAddress]` baştaki/sondaki boşluğa izin veriyor, temizliği mapping (`NormalizeEmail`) yapıyor. Doğrulama ile normalizasyonun ayrı yerlerde olması bilinçli; değiştirilirse ikisi birlikte düşünülmeli.
 - **Ürün durumu:** "Satışta mı?" ile "stok sayısı" ayrı kavramlar ama şu an ayrı alan yok. İleride `Status` alanı (örn. `Draft`, `Published`, `PreOrder`) eklenecek. `IsActive` bu iş için kullanılmamalı; o "silindi mi?" anlamına geliyor. (Aşama 2, ürün genişletme.)
 - `[Range(50, 1_000_000)]` `decimal` için `double` karşılaştırması yapıyor; sınır değerlerinde çok küçük yuvarlama riski var. Gerekirse `Range(typeof(decimal), ...)` biçimine geçilir.
 - Admin paneli için kesin stoğu gösteren ayrı bir response DTO gerekecek (müşteri DTO'sunda `Stock` yok).
@@ -52,6 +41,7 @@ Kaynak: GitHub, son commit `4f6d8c3` (11 Aralık 2026). Yerelde push edilmemiş 
 
 **Sıradaki iş**
 - Aşama 1 devam ediyor. **Karar (11 Aralık 2026): önce kayıt/giriş ve JWT.**
-- **Kayıt bitti (13 Aralık 2026):** `POST api/auth/register` çalışıyor ve elle test edildi (201, 409 e-posta, 409 kullanıcı adı, `role: Admin` yok sayıldı, 400 doğrulama). Bu adımı Claude yazdı; kararlar ve açıklamalar `docs/LEARNING-DEBT.md`'de, Ferit'e anlatılmayı bekliyor.
+- **Kayıt bitti (13 Aralık 2026):** `POST api/auth/register` çalışıyor ve elle test edildi (201, 409 e-posta, 409 kullanıcı adı, `role: Admin` yok sayıldı, 400 doğrulama). Bu adımı Claude yazdı; `docs/LEARNING-DEBT.md`'deki 11 karar Ferit'e anlatıldı (22 Aralık 2026).
 - Sıradaki: **giriş (login) ve JWT.** JWT projede yeni kavram.
+- Test kullanıcıları (`ferit.test`, `saldirgan`, şifre `GucluSifre123`) yalnızca masaüstündeki veritabanında var; laptopta login testi için önce register çalıştırılmalı.
 - Ardından **merkezi hata yönetimi** (500'ler için ProblemDetails). Auth'tan sonra yapılırsa 401/403 cevapları da aynı seferde ProblemDetails'e bağlanır.
