@@ -39,11 +39,13 @@ Ayrıntılı geçmiş `git log`'dadır; burada yalnızca özet tutulur.
 - Hata gövdesi ProblemDetails (RFC 9457); Türkçe mesaj `detail` alanında.
 - Güvenlik açığı olan geçişli paket, doğrudan `PackageReference` ile yamalı sürüme sabitlenir. Aynı major sürümde kalınır (`Microsoft.OpenApi` için 2.x; 3.x'e geçilmez, ASP.NET Core 10 2.x'e göre yazıldı). `Microsoft.AspNetCore.OpenApi` kendisi yamalı sürümü getirmeye başlarsa doğrudan referans kaldırılabilir.
 - Login tek alanla yapılır (`UsernameOrEmail`): değerde `@` varsa e-posta, yoksa kullanıcı adı olarak aranır (register regex'i kullanıcı adında `@`'yı yasaklıyor). Aranmadan önce ilgili `Normalize...` fonksiyonundan geçirilir. Login'de şifreye minimum uzunluk konmaz, yalnızca maksimum 64 olur (politika sızmasın, BCrypt yorulmasın); "en az 8" kuralı yeni şifre oluşturulan yerlerde (register, ileride şifre değiştirme) geçerlidir. (22 Aralık 2026)
+- Zamanlama saldırısına karşı sahte hash `PasswordHasher` içinde tutulur; arayüzde açık isimli `VerifyAgainstDummyHash` metodu var (`null` alan `VerifyPassword` yerine, niyet açık olsun diye). (22 Aralık 2026)
 
 **Sıradaki iş**
 - Aşama 1 devam ediyor. **Karar (11 Aralık 2026): önce kayıt/giriş ve JWT.**
 - **Kayıt bitti (13 Aralık 2026):** `POST api/auth/register` çalışıyor ve elle test edildi (201, 409 e-posta, 409 kullanıcı adı, `role: Admin` yok sayıldı, 400 doğrulama). Bu adımı Claude yazdı; `docs/LEARNING-DEBT.md`'deki 11 karar Ferit'e anlatıldı (22 Aralık 2026).
 - Login başladı (22 Aralık 2026): `LoginDto` ve `IUserRepository.GetByEmailAsync` eklendi. Önerilen sıra: (1) şifre doğrulayan login endpoint'i, henüz token yok, 200/401 → (2) JWT üretimi → (3) `AddAuthentication`/`UseAuthentication` + `[Authorize(Roles = "Admin")]` → (4) ilk Admin kullanıcının nasıl oluşturulacağı.
-- **Sıradaki: login endpoint'i.** Ferit yazar: sahte hash ile zamanlama saldırısını önleme projede yeni. 401 mesajı tek olmalı ("Kullanıcı adı/e-posta veya şifre hatalı.").
+- **Login endpoint'i yazıldı (22 Aralık 2026):** `POST api/auth/login`, kullanıcı yoksa sahte hash ile doğrulama yapıyor (zamanlama saldırısı). Sahte hash `PasswordHasher` constructor'ında bir kez üretiliyor (singleton), böylece maliyet faktörü gerçek hash'lerle otomatik eşleşiyor. **Henüz elle test edilmedi.**
+- **Sıradaki:** `.http` ile login testi (doğru giriş 200, yanlış şifre 401, olmayan kullanıcı 401). Laptopta önce register çalıştırılmalı. Ardından JWT üretimi.
 - Test kullanıcıları (`ferit.test`, `saldirgan`, şifre `GucluSifre123`) yalnızca masaüstündeki veritabanında var; laptopta login testi için önce register çalıştırılmalı.
 - Ardından **merkezi hata yönetimi** (500'ler için ProblemDetails). Auth'tan sonra yapılırsa 401/403 cevapları da aynı seferde ProblemDetails'e bağlanır.

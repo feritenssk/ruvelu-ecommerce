@@ -12,19 +12,19 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<RuveluDbContext>(options =>
  options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
- builder.Services.AddScoped<IProductRepository, ProductRepository>();
- builder.Services.AddScoped<IUserRepository, UserRepository>();
- builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 
- var app = builder.Build();
+var app = builder.Build();
 
- if (app.Environment.IsDevelopment())
- {
-     app.MapOpenApi();
- }
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
- app.UseHttpsRedirection();
- app.UseAuthorization();
- app.MapControllers();
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
 
- app.Run();
+app.Run();
